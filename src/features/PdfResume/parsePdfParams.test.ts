@@ -6,9 +6,7 @@ describe("resolvePdfContentFromSearch", () => {
   it("uses defaults when no query params are provided", () => {
     const content = resolvePdfContentFromSearch("");
 
-    expect(content.locationLine).toBe(
-      "Open to relocation to the UAE / Europe",
-    );
+    expect(content.locationLine).toBe("Open to relocation to the UAE");
     expect(content.headline).toBe("Senior Frontend Engineer");
     expect(content.summary).toContain("infrastructure products");
     expect(content.sideProjects.map((project) => project.name)).toEqual([

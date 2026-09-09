@@ -13,7 +13,7 @@ test.describe("main page", () => {
       page.getByText("Senior Frontend Engineer").first(),
     ).toBeVisible();
     await expect(
-      page.getByText("Open to relocation to UAE / Europe"),
+      page.getByText("Open to relocation to the UAE"),
     ).toBeVisible();
 
     // Info stats (scoped to the hero stat list to avoid matching prose)

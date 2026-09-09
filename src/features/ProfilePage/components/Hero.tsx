@@ -49,7 +49,7 @@ export function Hero() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-orange opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-orange" />
               </span>
-              Open to relocation to UAE / Europe
+              Open to relocation to the UAE
             </p>
             <h1 className="text-balance text-5xl font-bold tracking-tight sm:text-6xl md:text-7xl">
               <span className="gradient-text">Vlad Furman</span>

@@ -114,6 +114,44 @@
       0 0 80px -20px color-mix(in oklch, var(--brand-purple) 50%, transparent);
   }
 
+  /* Career timeline: the rail the milestones sit on, and the milestone nodes.
+     Node positions along the rail are 0% / 34% / 68%, so the gradient stops
+     are placed to hand each node its own colour. */
+  .timeline-rail {
+    background: color-mix(in oklch, var(--foreground) 9%, transparent);
+    mask-image: linear-gradient(to right, black 68%, transparent 96%);
+    -webkit-mask-image: linear-gradient(to right, black 68%, transparent 96%);
+  }
+
+  .timeline-progress {
+    background: linear-gradient(
+      to right,
+      var(--brand-orange),
+      var(--brand-pink) 34%,
+      var(--brand-purple) 68%
+    );
+    mask-image: linear-gradient(to right, black 68%, transparent 96%);
+    -webkit-mask-image: linear-gradient(to right, black 68%, transparent 96%);
+  }
+
+  /* Vertical tail is measured from the bottom so it always starts below the
+     last node, whatever the milestone descriptions weigh. */
+  .timeline-rail-vertical {
+    background: linear-gradient(
+      to bottom,
+      var(--brand-orange),
+      var(--brand-pink) 40%,
+      var(--brand-purple) 76%
+    );
+    opacity: 0.45;
+    mask-image: linear-gradient(to bottom, black calc(100% - 6rem), transparent);
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      black calc(100% - 6rem),
+      transparent
+    );
+  }
+
   .footer-illustration {
     mask-image: none;
     -webkit-mask-image: none;

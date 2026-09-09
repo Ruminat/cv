@@ -48,7 +48,7 @@ export const LOCATION_PRESETS = {
 
 export type LocationPreset = keyof typeof LOCATION_PRESETS;
 
-export const DEFAULT_LOCATION_PRESET: LocationPreset = "uae-europe";
+export const DEFAULT_LOCATION_PRESET: LocationPreset = "uae";
 
 export function resolveLocationLine(locationParam: string | null): string {
   if (!locationParam) {

@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion'
 import { Rocket } from 'lucide-react'
+import { cn } from '@/shared/lib/Cn'
 import { SectionHeading } from '@/shared/ui/SectionHeading'
 
 const milestones = [
@@ -10,6 +11,8 @@ const milestones = [
     title: 'Intern',
     description:
       'Came in as an intern with more curiosity than certainty. Learned a large internal product from the inside, shipped small but real things, and built the habit of understanding a system before changing it.',
+    dot: 'bg-brand-orange',
+    glow: 'shadow-brand-orange/45',
     highlight: false,
   },
   {
@@ -17,6 +20,8 @@ const milestones = [
     title: 'Middle Frontend Developer',
     description:
       'Grew from completing tasks to owning areas. Started spotting the patterns behind messy legacy code, improving the developer experience around it, and making changes other engineers could build on.',
+    dot: 'bg-brand-pink',
+    glow: 'shadow-brand-pink/45',
     highlight: false,
   },
   {
@@ -24,6 +29,8 @@ const milestones = [
     title: 'Senior Frontend Engineer',
     description:
       'Became the person trusted with ambiguous frontend work: shaping technical direction, reviewing hard trade-offs, mentoring teammates, and pushing the codebase toward simpler, healthier foundations.',
+    dot: 'bg-brand-purple',
+    glow: 'shadow-brand-purple/55',
     highlight: true,
   },
 ]
@@ -38,16 +45,30 @@ export function CareerJourney() {
       />
 
       <div className="rounded-3xl border border-border glass p-6 md:p-10">
-        {/* line */}
         <div className="relative">
-          <div className="absolute left-0 top-2 hidden h-px w-full bg-border md:block" />
-          <motion.div
-            initial={{ scaleX: 0 }}
-            whileInView={{ scaleX: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 1.1, ease: 'easeInOut' }}
-            style={{ transformOrigin: 'left' }}
-            className="absolute left-0 top-2 hidden h-px w-full bg-gradient-to-r from-brand-orange via-brand-pink to-brand-purple md:block"
+          {/* horizontal rail, desktop */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-2 hidden h-0.5 -translate-y-1/2 md:block"
+          >
+            <div className="absolute inset-0 rounded-full timeline-rail" />
+            <motion.div
+              initial={{ scaleX: 0 }}
+              whileInView={{ scaleX: 1 }}
+              viewport={{ once: true }}
+              transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+              style={{ transformOrigin: 'left' }}
+              className="absolute inset-0"
+            >
+              <div className="absolute inset-x-0 -inset-y-[3px] timeline-progress opacity-35 blur-[6px]" />
+              <div className="absolute inset-0 rounded-full timeline-progress" />
+            </motion.div>
+          </div>
+
+          {/* vertical rail, mobile */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute bottom-0 left-1 top-2 w-0.5 rounded-full timeline-rail-vertical md:hidden"
           />
 
           <ol className="grid gap-8 md:grid-cols-3 md:gap-6">
@@ -58,15 +79,25 @@ export function CareerJourney() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: 0.25 + i * 0.25 }}
-                className="relative md:pt-8"
+                className="group relative pl-7 md:pl-0 md:pt-8"
               >
-                <span
-                  className={`absolute -left-0.5 top-2 hidden size-4 -translate-y-1/2 rounded-full border-2 border-background md:block ${
-                    m.highlight
-                      ? 'bg-brand-purple shadow-[0_0_16px_3px] shadow-brand-purple/60'
-                      : 'bg-brand-orange shadow-[0_0_12px_2px] shadow-brand-orange/50'
-                  }`}
-                />
+                <span className="absolute left-0 top-2 flex size-2.5 -translate-y-1/2 transition-transform duration-300 group-hover:scale-125 md:-translate-x-1/2">
+                  {m.highlight ? (
+                    <span
+                      className={cn(
+                        'absolute inline-flex size-full animate-ping rounded-full opacity-60',
+                        m.dot
+                      )}
+                    />
+                  ) : null}
+                  <span
+                    className={cn(
+                      'relative inline-flex size-full rounded-full shadow-[0_0_12px_2px]',
+                      m.dot,
+                      m.glow
+                    )}
+                  />
+                </span>
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   {m.period}
                 </p>
