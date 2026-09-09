@@ -6,21 +6,21 @@ import { SectionHeading } from '@/shared/ui/SectionHeading'
 
 const milestones = [
   {
-    period: 'Dec 2020',
+    period: 'Dec 2020 — Apr 2021',
     title: 'Intern',
     description:
       'Came in as an intern with more curiosity than certainty. Learned a large internal product from the inside, shipped small but real things, and built the habit of understanding a system before changing it.',
     highlight: false,
   },
   {
-    period: '2021 — May 2024',
+    period: 'Apr 2021 — Jul 2024',
     title: 'Middle Frontend Developer',
     description:
       'Grew from completing tasks to owning areas. Started spotting the patterns behind messy legacy code, improving the developer experience around it, and making changes other engineers could build on.',
     highlight: false,
   },
   {
-    period: 'May 2024 — Present',
+    period: 'Jul 2024 — Present',
     title: 'Senior Frontend Engineer',
     description:
       'Became the person trusted with ambiguous frontend work: shaping technical direction, reviewing hard trade-offs, mentoring teammates, and pushing the codebase toward simpler, healthier foundations.',

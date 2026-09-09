@@ -1,4 +1,4 @@
-import { getCompletedYears } from "@/features/ProfilePage/models/ExperienceDuration";
+import { getCompletedYears } from "@/shared/lib/ExperienceDuration";
 import { describe, expect, it } from "vitest";
 
 describe("getCompletedYears", () => {

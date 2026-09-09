@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
-async function getHorizontalOverflow(page: import('@playwright/test').Page) {
+async function getHorizontalOverflow(page: Page) {
   return page.evaluate(() => {
     const root = document.documentElement
     const body = document.body
@@ -55,7 +55,7 @@ test.describe('profile page', () => {
   })
 })
 
-async function expectNoHorizontalOverflow(page: import('@playwright/test').Page) {
+async function expectNoHorizontalOverflow(page: Page) {
   const metrics = await getHorizontalOverflow(page)
 
   expect(metrics.overflow, JSON.stringify(metrics)).toBeLessThanOrEqual(0)

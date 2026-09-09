@@ -20,9 +20,12 @@ import { asset } from "@/shared/lib/Asset";
  *   `nilo` for the nilo Senior Frontend Engineer role, `spotify` tailored for
  *   the Spotify Rights Systems application, `d4-insight` for the D4 Insight UI
  *   Engineer role — the title stays Senior Frontend Engineer in every preset)
+ * - `strict` — reports the exact tenure instead of the rounded-up one
+ *   (e.g. "6+ years" → "5+ years"); `?strict=0` or `?strict=false` turns it off
  *
  * Examples:
  *   /pdf?location=uae
+ *   /pdf?strict
  *   /pdf?preset=miral
  *   /pdf?preset=nilo
  *   /pdf?preset=spotify

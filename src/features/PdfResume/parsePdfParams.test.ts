@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { applyStrictTenure } from "@/features/PdfResume/pdfConfig";
 import { resolvePdfContentFromSearch } from "@/features/PdfResume/parsePdfParams";
 
 describe("resolvePdfContentFromSearch", () => {
@@ -241,6 +242,55 @@ describe("resolvePdfContentFromSearch", () => {
   it("leaves accentColor unset for presets that do not define it", () => {
     expect(resolvePdfContentFromSearch("").accentColor).toBeUndefined();
     expect(resolvePdfContentFromSearch("?preset=nilo").accentColor).toBeUndefined();
+  });
+
+  describe("?strict", () => {
+    // 5 years and 9 months into the Yandex tenure that started in Dec 2020.
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 8, 9));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("reports the exact tenure instead of the rounded-up one", () => {
+      const content = resolvePdfContentFromSearch("?strict");
+
+      expect(content.summary).toContain("5+ years of experience");
+      expect(content.summary).not.toContain("6+ years");
+    });
+
+    it("also un-rounds the 'nearly N years' phrasing", () => {
+      const content = resolvePdfContentFromSearch("?preset=d4-insight&strict=1");
+
+      expect(content.summary).toContain("5+ years at Yandex");
+      expect(content.summary).not.toContain("nearly 6 years");
+    });
+
+    it("leaves presets that already state the exact tenure untouched", () => {
+      const strict = resolvePdfContentFromSearch("?preset=nilo&strict");
+      const rounded = resolvePdfContentFromSearch("?preset=nilo");
+
+      expect(strict.summary).toBe(rounded.summary);
+    });
+
+    it("keeps the rounded tenure when absent or explicitly disabled", () => {
+      expect(resolvePdfContentFromSearch("").summary).toContain("6+ years");
+      expect(resolvePdfContentFromSearch("?strict=0").summary).toContain(
+        "6+ years",
+      );
+      expect(resolvePdfContentFromSearch("?strict=false").summary).toContain(
+        "6+ years",
+      );
+    });
+
+    it("counts the completed years as of the given date", () => {
+      expect(
+        applyStrictTenure("6+ years of experience", new Date(2026, 11, 2)),
+      ).toBe("6+ years of experience");
+    });
   });
 
   it("filters and orders side projects", () => {

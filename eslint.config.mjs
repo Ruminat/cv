@@ -4,7 +4,13 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 
-const typeCheckedFiles = ['src/**/*.ts', 'src/**/*.tsx', 'vite.config.ts']
+const typeCheckedFiles = [
+  'src/**/*.ts',
+  'src/**/*.tsx',
+  'tests/**/*.ts',
+  'playwright.config.ts',
+  'vite.config.ts',
+]
 const typeCheckedConfigs = [
   ...tseslint.configs.strictTypeChecked,
   ...tseslint.configs.stylisticTypeChecked,

@@ -4,6 +4,7 @@ import {
   DEFAULT_SUMMARY_PRESET,
   PDF_PRESETS,
   applyCoreSkillsOverride,
+  applyStrictTenure,
   applyJobBulletPatches,
   applyJobBulletsOverride,
   applySideProjectPatches,
@@ -22,6 +23,17 @@ export interface PdfQueryParams {
   summary: string | null;
   preset: string | null;
   projects: string | null;
+  /** Reports the exact tenure instead of the rounded-up one. */
+  strict: boolean;
+}
+
+/** `?strict`, `?strict=1` and `?strict=true` enable; `?strict=0` / `=false` disable. */
+function parseFlag(value: string | null): boolean {
+  if (value === null) {
+    return false;
+  }
+
+  return value !== "0" && value.toLowerCase() !== "false";
 }
 
 export function readPdfQueryParams(
@@ -35,6 +47,7 @@ export function readPdfQueryParams(
     summary: params.get("summary"),
     preset: params.get("preset"),
     projects: params.get("projects"),
+    strict: parseFlag(params.get("strict")),
   };
 }
 
@@ -58,9 +71,12 @@ export function resolvePdfContent(query: PdfQueryParams): PdfContent {
     query.location ?? preset?.location ?? DEFAULT_LOCATION_PRESET,
   );
   const headline = query.headline ?? preset?.headline ?? DEFAULT_HEADLINE;
-  const summary = resolveSummary(
+  const resolvedSummary = resolveSummary(
     query.summary ?? preset?.summary ?? DEFAULT_SUMMARY_PRESET,
   );
+  const summary = query.strict
+    ? applyStrictTenure(resolvedSummary)
+    : resolvedSummary;
   const projectNames = parseProjectNames(query.projects) ?? preset?.projects;
 
   return {

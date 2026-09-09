@@ -1,3 +1,5 @@
+import { getCompletedYears } from "@/shared/lib/ExperienceDuration";
+
 export interface Bullet {
   lead: string;
   text: string;
@@ -90,6 +92,25 @@ export function resolveSummary(summaryParam: string | null): string {
   }
 
   return summaryParam;
+}
+
+/** December 2, 2020 — the day I joined Yandex as an intern. */
+export const CAREER_START_DATE = new Date(2020, 11, 2);
+
+/** Rounded-up tenure phrasings such as "6+ years" or "nearly 6 years". */
+const ROUNDED_TENURE_PATTERN = /(?:nearly \d+|\d+\+) years/g;
+
+/**
+ * Rewrites rounded-up tenure phrasings to the exact number of completed years,
+ * e.g. "6+ years" → "5+ years" until the next anniversary. Used by `?strict`.
+ */
+export function applyStrictTenure(summary: string, asOf = new Date()): string {
+  const completedYears = getCompletedYears(CAREER_START_DATE, asOf);
+
+  return summary.replace(
+    ROUNDED_TENURE_PATTERN,
+    `${String(completedYears)}+ years`,
+  );
 }
 
 export const DEFAULT_HEADLINE = "Senior Frontend Engineer";
@@ -417,7 +438,7 @@ export const PDF_PRESETS: Record<string, PdfPreset> = {
 export const jobs: Job[] = [
   {
     title: "Senior Frontend Engineer",
-    period: "May 2024 — Present",
+    period: "Jul 2024 — Present",
     bullets: [
       {
         lead: "Drove the Lit → React migration",
@@ -447,7 +468,7 @@ export const jobs: Job[] = [
   },
   {
     title: "Middle Frontend Developer",
-    period: "2021 — May 2024",
+    period: "Apr 2021 — Jul 2024",
     bullets: [
       {
         lead: "Rewrote high-risk legacy components",
@@ -461,7 +482,7 @@ export const jobs: Job[] = [
   },
   {
     title: "Frontend Engineer Intern",
-    period: "Dec 2020 — 2021",
+    period: "Dec 2020 — Apr 2021",
     bullets: [
       {
         lead: "Joined as a frontend intern",
