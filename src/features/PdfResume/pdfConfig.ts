@@ -540,11 +540,12 @@ export const pdfContacts: { icon: string; text: string; href: string }[] = [
     text: "github.com/Ruminat",
     href: "https://github.com/Ruminat",
   },
-  {
-    icon: "contact-icons/linkedin.svg",
-    text: "linkedin.com/in/Ruminat",
-    href: "https://www.linkedin.com/in/ruminat",
-  },
+  // Temporarily hidden: LinkedIn account is blocked
+  // {
+  //   icon: "contact-icons/linkedin.svg",
+  //   text: "linkedin.com/in/Ruminat",
+  //   href: "https://www.linkedin.com/in/ruminat",
+  // },
   {
     icon: "favicon.png",
     text: "cv.shrek-labs.dev",
