@@ -24,7 +24,7 @@ see [`src/Main.tsx`](src/Main.tsx)):
 - **Base UI** for accessible dialogs/fields, **Framer Motion** for animation,
   **lucide-react** for icons
 - **Vitest** (unit) + **Playwright** (e2e) for tests
-- A small Node **contact relay** under [`server/`](server) that the "Let's talk"
+- A small Go **contact relay** under [`server/`](server) that the "Let's talk"
   form posts to (proxied by nginx in production, by Vite in dev)
 
 ## Getting started

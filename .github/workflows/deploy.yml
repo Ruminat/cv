@@ -40,6 +40,25 @@ jobs:
       - name: Build for VPS
         run: pnpm run build
 
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: server/go.mod
+          cache: false
+
+      - name: Test and build contact relay
+        working-directory: server
+        run: |
+          go test -race ./...
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o ../relay-build/cv-contact-relay .
+
+      - name: Upload contact relay
+        uses: actions/upload-artifact@v4
+        with:
+          name: cv-contact-relay
+          path: relay-build/cv-contact-relay
+          if-no-files-found: error
+
       - name: Upload VPS artifact
         uses: actions/upload-artifact@v4
         with:
@@ -59,6 +78,12 @@ jobs:
           name: vps-dist
           path: dist
 
+      - name: Download contact relay
+        uses: actions/download-artifact@v4
+        with:
+          name: cv-contact-relay
+          path: relay-build
+
       - name: Copy static site to VPS
         uses: appleboy/scp-action@v1
         with:
@@ -70,17 +95,14 @@ jobs:
           strip_components: 1
           overwrite: true
 
-      # Deploy the contact relay outside the nginx web root so its code (and
-      # the .env it reads) is never served as a static file. The VPS-side .env
-      # is created once by hand and is not in the repo, so it's preserved here.
       - name: Copy contact relay to VPS
         uses: appleboy/scp-action@v1
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USERNAME }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          source: server/*
-          target: /var/www/cv-server
+          source: relay-build/cv-contact-relay
+          target: /var/www/cv-server/incoming
           strip_components: 1
           overwrite: true
 
@@ -91,12 +113,26 @@ jobs:
           username: ${{ secrets.VPS_USERNAME }}
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
-            set -e
-            # Non-interactive SSH skips the login profile, so PATH may lack
-            # node/pm2 (typical with nvm). Load nvm and common global bins.
-            export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-            [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
-            export PATH="$PATH:/usr/local/bin:/usr/bin:$HOME/.npm-global/bin:$HOME/.local/bin"
+            set -eu
             cd /var/www/cv-server
-            pm2 startOrRestart ecosystem.config.cjs --update-env
-            pm2 save
+            systemctl is-enabled --quiet cv-contact-relay.service
+
+            restore_previous() {
+              cp -p cv-contact-relay.previous cv-contact-relay.restore
+              mv -f cv-contact-relay.restore cv-contact-relay
+              sudo -n /usr/bin/systemctl restart cv-contact-relay.service
+              rm cv-contact-relay.previous
+            }
+
+            # A previous deploy stopped before confirming its restart.
+            if [ -e cv-contact-relay.previous ]; then
+              restore_previous
+            fi
+            chmod 0755 incoming/cv-contact-relay
+            ln cv-contact-relay cv-contact-relay.previous
+            mv -f incoming/cv-contact-relay cv-contact-relay
+            if ! sudo -n /usr/bin/systemctl restart cv-contact-relay.service; then
+              restore_previous
+              exit 1
+            fi
+            rm cv-contact-relay.previous

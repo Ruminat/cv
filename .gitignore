@@ -24,3 +24,7 @@ ignored/
 # Playwright
 test-results/
 playwright-report/
+
+# Go contact relay artifacts
+/server/cv-contact-relay
+/relay-build/

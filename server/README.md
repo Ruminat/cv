@@ -1,121 +1,87 @@
 # Contact relay
 
-A tiny, dependency-free Node server that receives the CV site's **"Let's talk"**
-form and forwards each message to you on **Telegram**.
+The Go relay receives the CV site's **Let's talk** form and forwards messages
+to Telegram. It uses the Go standard library and binds to `127.0.0.1:8787`.
+Vite and nginx forward `/api/contact` to that address.
 
-```
-Browser (ContactDialog) --POST /api/contact--> this server --sendMessage--> Telegram
-```
+## Run locally
 
-## 1. Create a Telegram bot
-
-1. In Telegram, message [@BotFather](https://t.me/BotFather) → `/newbot`, follow the
-   prompts. Copy the **bot token** it gives you.
-2. Send any message to your new bot so it has a chat to reply into.
-3. Open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser and copy
-   `result[0].message.chat.id` — that's your **chat id**.
-
-## 2. Configure
+Copy `.env.example` to `.env` and set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`.
+Use a test bot and chat when developing.
 
 ```bash
 cd server
-cp .env.example .env
-# edit .env: set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID
+cp -n .env.example .env
+# Edit .env before starting the relay.
+( set -a; . ./.env; set +a; go run . )
 ```
 
-## 3. Run
+With the relay running, open the Vite site via `pnpm dev`, or check it directly
+with `curl --fail http://127.0.0.1:8787/health`. To test the HTTP and Telegram
+integration locally without contacting Telegram, run `go test -race ./...`
+from this directory.
+
+## VPS setup
+
+GitHub Actions builds a Linux amd64 executable. It uploads only that executable
+outside the nginx web root, restarts `cv-contact-relay.service`, and restores
+the previous executable if startup fails. On each start, the systemd unit checks
+`/health` with `curl` and uses `ss` (iproute2) to verify its main process owns
+the listener on `127.0.0.1:8787`. After an interrupted deploy, the next run
+restores and checks the last confirmed executable before installing a new one.
+
+Before the first push with the Go workflow, build the bootstrap executable from
+this directory and copy it and `cv-contact-relay.service` to a staging directory
+on the VPS. The VPS already has the `cv` account and
+`/var/www/cv-server/.env`. Keep the existing dotenv file and port.
 
 ```bash
-node index.mjs          # or: npm start  (loads .env automatically)
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o cv-contact-relay .
 ```
 
-Health check: `curl http://127.0.0.1:8787/health` → `{"ok":true}`
-
-Smoke test:
+Run the following on the VPS as root, from the staging directory.
+Keep the existing Node files and PM2 process list for rollback.
 
 ```bash
-curl -X POST http://127.0.0.1:8787/api/contact \
-  -H 'Content-Type: application/json' \
-  -d '{"message":"Hello from curl","contact":"me@example.com"}'
+bash <<'BOOTSTRAP'
+set -eu
+install -o cv -g cv -m 0755 cv-contact-relay /var/www/cv-server/cv-contact-relay
+install -m 0644 cv-contact-relay.service /etc/systemd/system/cv-contact-relay.service
+systemctl daemon-reload
+if systemctl stop pm2-cv.service &&
+   systemctl restart cv-contact-relay.service &&
+   systemctl enable cv-contact-relay.service &&
+   systemctl disable pm2-cv.service; then
+  exit 0
+fi
+
+echo 'Go cutover failed. Restoring the PM2 relay.' >&2
+systemctl disable --now cv-contact-relay.service || echo 'Failed to disable or stop the Go relay.' >&2
+systemctl enable --now pm2-cv.service
+exit 1
+BOOTSTRAP
 ```
 
-You should get a Telegram DM.
+For automated deploys, use `visudo -f /etc/sudoers.d/cv-contact-relay` to grant
+the deploy user permission to restart this service. The existing deploy user
+is `cv`.
 
-## 4. Deploy (VPS)
-
-The site is served by nginx at `cv.shrek-labs.dev`. Run this relay on
-`127.0.0.1:8787` and let nginx proxy `/api/` to it (see the `location /api/`
-block added to `../nginx.conf`). That way the browser calls the **same origin**
-and no CORS is involved.
-
-Keep it alive with pm2 using the bundled config:
-
-```bash
-pm2 start ecosystem.config.cjs   # start (auto-restarts on crash)
-pm2 restart ecosystem.config.cjs # after pulling new code
+```sudoers
+cv ALL=(root) NOPASSWD: /usr/bin/systemctl restart cv-contact-relay.service
 ```
 
-**Survive VPS reboots** — run these once so pm2 resurrects the relay on boot:
-
-```bash
-pm2 startup   # prints a sudo command — copy/paste and run it
-pm2 save      # snapshot the current process list for boot
-```
-
-`pm2 startup` installs a systemd service that restores whatever `pm2 save`
-recorded. Re-run `pm2 save` any time you change the running process list.
-
-Handy checks: `pm2 status`, `pm2 logs cv-contact-relay`.
-
-## Automated deploy (CI)
-
-The `deploy-vps` job in `.github/workflows/deploy.yml` ships the relay on every
-push to `main`: it copies `server/` to **`/var/www/cv-server`** (outside the
-nginx web root) and runs `pm2 startOrRestart ecosystem.config.cjs && pm2 save`.
-
-CI never touches secrets — do this **once, by hand, on the VPS**:
-
-```bash
-# 0. Ensure pm2 is installed (CI calls it over SSH; it must be on PATH):
-npm install -g pm2   # skip if `which pm2` already resolves
-
-# 1. Create the .env CI won't overwrite (it's not in the repo):
-mkdir -p /var/www/cv-server
-cd /var/www/cv-server
-nano .env            # paste TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID
-
-# 2. Let pm2 resurrect the relay on reboot:
-pm2 startup          # run the sudo line it prints
-pm2 save
-```
-
-> The CI restart step loads nvm and common global-bin paths before calling
-> pm2, since non-interactive SSH doesn't source your shell profile. If pm2
-> lives somewhere unusual, add its directory to the `PATH` line in
-> `.github/workflows/deploy.yml`.
-
-After that, pushes to `main` redeploy the relay automatically. The hand-created
-`.env` persists across deploys (CI copies code, never `.env`).
-
-## Frontend wiring
-
-The dialog posts to `import.meta.env.VITE_CONTACT_API_URL`, defaulting to the
-same-origin `/api/contact`. For the same-origin nginx setup you don't need to
-set anything. If you host the API on a different origin (e.g. the GitHub Pages
-build talking to the VPS), set it at build time:
-
-```
-VITE_CONTACT_API_URL=https://cv.shrek-labs.dev/api/contact
-```
-
-and add that origin to `ALLOWED_ORIGIN` in the server's `.env`.
+In the VPS boot monitor, replace the `pm2-cv.service` and `cv-contact-relay`
+PM2 checks with a systemd check for `cv-contact-relay.service`. Keep the existing
+HTTP and Telegram checks. Service logs are available through
+`journalctl -u cv-contact-relay.service`.
 
 ## Endpoints
 
-| Method | Path           | Body                          | Response          |
-| ------ | -------------- | ----------------------------- | ----------------- |
-| POST   | `/api/contact` | `{ message, contact? }` JSON  | `{ ok: true }`    |
-| GET    | `/health`      | –                             | `{ ok: true }`    |
+| Method | Path | Body | Success |
+| --- | --- | --- | --- |
+| POST | `/api/contact` | `{ message, contact? }` JSON | `{ "ok": true }` |
+| GET | `/health` | | `{ "ok": true }` |
 
-Built-ins: per-IP rate limiting, 16 KB body cap, input validation, HTML
-escaping, and CORS.
+The relay retains the 16 KiB request limit, per-IP rate limit, CORS allowlist
+and Telegram HTML escaping. Set `VITE_CONTACT_API_URL` when the browser must
+use a different origin, and list the frontend origin in `ALLOWED_ORIGIN`.
